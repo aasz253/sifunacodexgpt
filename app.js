@@ -1,9 +1,6 @@
-const OPENAI_API_KEY = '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';
+const OPENAI_API_KEY = CONFIG.OPENAI_API_KEY;
 
-const API_CONFIG = {
-    baseUrl: '/api/apps/69ba4a7f32d4cb42c3122544/entities/Conversation',
-    apiKey: 'dba42eaf589c4b1096d8e49a054dcb80'
-};
+const API_CONFIG = CONFIG.API_CONFIG;
 
 let conversations = [];
 let currentConversationId = null;
