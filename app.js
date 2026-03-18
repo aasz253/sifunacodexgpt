@@ -1,4 +1,4 @@
-const OPENAI_API_KEY = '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';
+const OPENAI_API_KEY = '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';
 
 const API_CONFIG = {
     baseUrl: '/api/apps/69ba4a7f32d4cb42c3122544/entities/Conversation',
@@ -8,8 +8,25 @@ const API_CONFIG = {
 let conversations = [];
 let currentConversationId = null;
 let messages = [];
+let currentUser = null;
+let isLoginMode = true;
 
 const elements = {
+    authContainer: document.getElementById('authContainer'),
+    appContainer: document.getElementById('appContainer'),
+    authForm: document.getElementById('authForm'),
+    authBtn: document.getElementById('authBtn'),
+    authSubtitle: document.getElementById('authSubtitle'),
+    authSwitchText: document.getElementById('authSwitchText'),
+    authSwitchLink: document.getElementById('authSwitchLink'),
+    googleBtn: document.getElementById('googleBtn'),
+    emailInput: document.getElementById('email'),
+    passwordInput: document.getElementById('password'),
+    userInfo: document.getElementById('userInfo'),
+    userAvatar: document.getElementById('userAvatar'),
+    userName: document.getElementById('userName'),
+    userEmail: document.getElementById('userEmail'),
+    logoutBtn: document.getElementById('logoutBtn'),
     conversationList: document.getElementById('conversationList'),
     chatMessages: document.getElementById('chatMessages'),
     chatTitle: document.getElementById('chatTitle'),
@@ -22,6 +39,166 @@ const elements = {
     headerMenuBtn: document.getElementById('headerMenuBtn')
 };
 
+function getStorageKey() {
+    return currentUser ? `sifuna_codex_${currentUser.email}` : 'sifuna_codex_guest';
+}
+
+function saveConversations() {
+    const key = getStorageKey();
+    localStorage.setItem(key, JSON.stringify(conversations));
+}
+
+function loadConversations() {
+    const key = getStorageKey();
+    const stored = localStorage.getItem(key);
+    conversations = stored ? JSON.parse(stored) : [];
+}
+
+function saveCurrentUser(user) {
+    localStorage.setItem('sifuna_codex_current_user', JSON.stringify(user));
+}
+
+function getCurrentUser() {
+    const stored = localStorage.getItem('sifuna_codex_current_user');
+    return stored ? JSON.parse(stored) : null;
+}
+
+function removeCurrentUser() {
+    localStorage.removeItem('sifuna_codex_current_user');
+}
+
+function getUsers() {
+    const users = localStorage.getItem('sifuna_codex_users');
+    return users ? JSON.parse(users) : [];
+}
+
+function saveUsers(users) {
+    localStorage.setItem('sifuna_codex_users', JSON.stringify(users));
+}
+
+function findUser(email) {
+    const users = getUsers();
+    return users.find(u => u.email === email);
+}
+
+function addUser(user) {
+    const users = getUsers();
+    users.push(user);
+    saveUsers(users);
+}
+
+function authenticate(email, password) {
+    const user = findUser(email);
+    if (user && user.password === password) {
+        return user;
+    }
+    return null;
+}
+
+function showApp() {
+    elements.authContainer.style.display = 'none';
+    elements.appContainer.style.display = 'flex';
+    loadConversations();
+    renderConversationList();
+    
+    if (currentUser) {
+        elements.userInfo.style.display = 'flex';
+        elements.logoutBtn.style.display = 'flex';
+        elements.userName.textContent = currentUser.name || currentUser.email.split('@')[0];
+        elements.userEmail.textContent = currentUser.email;
+        
+        if (currentUser.avatar) {
+            elements.userAvatar.innerHTML = `<img src="${currentUser.avatar}" style="width:100%;height:100%;border-radius:10px;object-fit:cover;">`;
+        }
+    }
+}
+
+function showAuth() {
+    elements.appContainer.style.display = 'none';
+    elements.authContainer.style.display = 'flex';
+}
+
+function logout() {
+    currentUser = null;
+    conversations = [];
+    currentConversationId = null;
+    messages = [];
+    removeCurrentUser();
+    showAuth();
+    renderConversationList();
+}
+
+function toggleAuthMode() {
+    isLoginMode = !isLoginMode;
+    elements.authSubtitle.textContent = isLoginMode ? 'Sign in to continue' : 'Create an account';
+    elements.authBtn.textContent = isLoginMode ? 'Sign In' : 'Sign Up';
+    elements.authSwitchText.textContent = isLoginMode ? "Don't have an account?" : 'Already have an account?';
+    elements.authSwitchLink.textContent = isLoginMode ? 'Sign up' : 'Sign in';
+}
+
+function handleAuth(e) {
+    e.preventDefault();
+    const email = elements.emailInput.value.trim();
+    const password = elements.passwordInput.value;
+    
+    if (!email || !password) {
+        alert('Please fill in all fields');
+        return;
+    }
+    
+    if (isLoginMode) {
+        const user = authenticate(email, password);
+        if (user) {
+            currentUser = user;
+            saveCurrentUser(user);
+            showApp();
+        } else {
+            alert('Invalid email or password');
+        }
+    } else {
+        if (findUser(email)) {
+            alert('Account already exists');
+            return;
+        }
+        const newUser = {
+            email,
+            password,
+            name: email.split('@')[0],
+            createdAt: new Date().toISOString()
+        };
+        addUser(newUser);
+        currentUser = newUser;
+        saveCurrentUser(newUser);
+        showApp();
+    }
+    
+    elements.emailInput.value = '';
+    elements.passwordInput.value = '';
+}
+
+function handleGoogleAuth() {
+    const email = prompt('Enter your Google email:');
+    if (!email) return;
+    
+    const existingUser = findUser(email);
+    if (existingUser) {
+        currentUser = existingUser;
+    } else {
+        const newUser = {
+            email,
+            password: 'google_' + Date.now(),
+            name: email.split('@')[0],
+            avatar: 'https://www.gravatar.com/avatar/' + btoa(email) + '?d=identicon',
+            isGoogle: true,
+            createdAt: new Date().toISOString()
+        };
+        addUser(newUser);
+        currentUser = newUser;
+    }
+    saveCurrentUser(currentUser);
+    showApp();
+}
+
 function toggleSidebar() {
     elements.sidebar?.classList.toggle('open');
     elements.sidebarOverlay?.classList.toggle('open');
@@ -32,27 +209,13 @@ function closeSidebar() {
     elements.sidebarOverlay?.classList.remove('open');
 }
 
-async function fetchConversations() {
-    try {
-        const response = await fetch(API_CONFIG.baseUrl, {
-            headers: {
-                'api_key': API_CONFIG.apiKey,
-                'Content-Type': 'application/json'
-            }
-        });
-        
-        if (!response.ok) throw new Error('Failed to fetch conversations');
-        
-        const data = await response.json();
-        conversations = data.data || [];
-        renderConversationList();
-    } catch (error) {
-        console.error('Error fetching conversations:', error);
-    }
-}
-
 function renderConversationList() {
     if (!elements.conversationList) return;
+    
+    if (conversations.length === 0) {
+        elements.conversationList.innerHTML = '<div class="no-conversations">No conversations yet</div>';
+        return;
+    }
     
     elements.conversationList.innerHTML = conversations.map(conv => `
         <div class="conversation-item ${conv.id === currentConversationId ? 'active' : ''}" 
@@ -67,7 +230,7 @@ function renderConversationList() {
     });
 }
 
-async function loadConversation(id) {
+function loadConversation(id) {
     currentConversationId = id;
     const conv = conversations.find(c => c.id === id);
     if (!conv) return;
@@ -75,6 +238,23 @@ async function loadConversation(id) {
     elements.chatTitle.textContent = conv.title || 'New Conversation';
     messages = conv.messages || [];
     renderMessages();
+    closeSidebar();
+}
+
+function createNewChat() {
+    currentConversationId = Date.now().toString();
+    const newConv = {
+        id: currentConversationId,
+        title: 'New Chat',
+        messages: [],
+        createdAt: new Date().toISOString()
+    };
+    conversations.unshift(newConv);
+    messages = [];
+    elements.chatTitle.textContent = 'New Conversation';
+    renderMessages();
+    renderConversationList();
+    saveConversations();
 }
 
 function renderMessages() {
@@ -89,7 +269,7 @@ function renderMessages() {
     elements.chatMessages.innerHTML = messages.map(msg => `
         <div class="message ${msg.role}">
             <div class="message-avatar">
-                <i class="fas fa-${msg.role === 'user' ? 'user' : '-robot'}"></i>
+                <i class="fas fa-${msg.role === 'user' ? 'user' : 'robot'}"></i>
             </div>
             <div class="message-content">
                 <div class="message-bubble">${formatMessage(msg.content)}</div>
@@ -132,6 +312,17 @@ function addMessage(content, role = 'user') {
     
     messages.push(message);
     
+    const currentConv = conversations.find(c => c.id === currentConversationId);
+    if (currentConv) {
+        currentConv.messages = messages;
+        
+        if (role === 'user' && messages.length === 1) {
+            const title = content.substring(0, 40) + (content.length > 40 ? '...' : '');
+            currentConv.title = title;
+            elements.chatTitle.textContent = title;
+        }
+    }
+    
     const messageHtml = `
         <div class="message ${role}">
             <div class="message-avatar">
@@ -150,6 +341,7 @@ function addMessage(content, role = 'user') {
     
     elements.chatMessages.innerHTML += messageHtml;
     scrollToBottom();
+    saveConversations();
 }
 
 function showTypingIndicator() {
@@ -183,6 +375,10 @@ async function sendMessage() {
     const content = elements.messageInput.value.trim();
     if (!content) return;
     
+    if (!currentConversationId) {
+        createNewChat();
+    }
+    
     addMessage(content, 'user');
     elements.messageInput.value = '';
     elements.messageInput.style.height = 'auto';
@@ -202,7 +398,7 @@ async function sendMessage() {
                 model: 'openai/gpt-3.5-turbo',
                 messages: [
                     { role: 'system', content: 'You are a helpful coding assistant named SifunaCodexGPT.' },
-                    ...messages.map(m => ({ role: m.role, content: m.content })),
+                    ...messages.slice(0, -1).map(m => ({ role: m.role, content: m.content })),
                     { role: 'user', content }
                 ]
             })
@@ -213,6 +409,8 @@ async function sendMessage() {
         
         if (data.choices && data.choices[0]) {
             addMessage(data.choices[0].message.content, 'bot');
+        } else if (data.error) {
+            addMessage('Error: ' + data.error.message, 'bot');
         } else {
             addMessage('Sorry, I encountered an error. Please try again.', 'bot');
         }
@@ -234,8 +432,34 @@ function adjustTextareaHeight() {
     elements.messageInput.style.height = Math.min(elements.messageInput.scrollHeight, 150) + 'px';
 }
 
+function clearChat() {
+    messages = [];
+    const currentConv = conversations.find(c => c.id === currentConversationId);
+    if (currentConv) {
+        currentConv.messages = [];
+    }
+    renderMessages();
+    saveConversations();
+}
+
 document.addEventListener('DOMContentLoaded', () => {
-    fetchConversations();
+    currentUser = getCurrentUser();
+    
+    if (currentUser) {
+        showApp();
+    } else {
+        showAuth();
+    }
+    
+    elements.authForm?.addEventListener('submit', handleAuth);
+    elements.authSwitchLink?.addEventListener('click', (e) => {
+        e.preventDefault();
+        toggleAuthMode();
+    });
+    elements.googleBtn?.addEventListener('click', handleGoogleAuth);
+    elements.logoutBtn?.addEventListener('click', logout);
+    
+    document.querySelector('.new-chat-btn')?.addEventListener('click', createNewChat);
     
     elements.sendBtn?.addEventListener('click', sendMessage);
     elements.messageInput?.addEventListener('keypress', handleKeyPress);
@@ -244,6 +468,8 @@ document.addEventListener('DOMContentLoaded', () => {
     elements.menuToggle?.addEventListener('click', toggleSidebar);
     elements.sidebarOverlay?.addEventListener('click', closeSidebar);
     elements.headerMenuBtn?.addEventListener('click', toggleSidebar);
+    
+    document.querySelector('.icon-btn')?.addEventListener('click', clearChat);
     
     document.querySelectorAll('.chip').forEach(chip => {
         chip.addEventListener('click', () => {
