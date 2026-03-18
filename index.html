@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SifunaCodexGPT</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="app-container">
+        <button class="menu-toggle" id="menuToggle">
+            <i class="fas fa-bars"></i>
+        </button>
+        
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+        
+        <aside class="sidebar" id="sidebar">
+            <div class="logo">
+                <div class="logo-icon">
+                    <span class="logo-text">SC</span>
+                </div>
+                <span class="brand-name">SifunaCodexGPT</span>
+            </div>
+            
+            <button class="new-chat-btn">
+                <i class="fas fa-plus"></i>
+                <span>New Chat</span>
+            </button>
+            
+            <div class="chat-history">
+                <div class="section-title">Recent Chats</div>
+                <div id="conversationList" class="conversation-list">
+                    <!-- Conversations loaded here -->
+                </div>
+            </div>
+            
+            <div class="sidebar-footer">
+                <button class="settings-btn">
+                    <i class="fas fa-cog"></i>
+                    <span>Settings</span>
+                </button>
+            </div>
+        </aside>
+        
+        <main class="main-content">
+            <div class="chat-header">
+                <button class="menu-btn" id="headerMenuBtn">
+                    <i class="fas fa-bars"></i>
+                </button>
+                <div class="current-chat-title" id="chatTitle">New Conversation</div>
+                <div class="header-actions">
+                    <button class="icon-btn" title="Clear Chat">
+                        <i class="fas fa-trash-alt"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <div class="chat-messages" id="chatMessages">
+                <div class="welcome-screen" id="welcomeScreen">
+                    <div class="welcome-icon">
+                        <i class="fas fa-robot"></i>
+                    </div>
+                    <h1>Welcome to SifunaCodexGPT</h1>
+                    <p>Start a conversation and let me help you with your coding journey.</p>
+                    <div class="suggestion-chips">
+                        <button class="chip">Explain JavaScript closures</button>
+                        <button class="chip">Help me debug this code</button>
+                        <button class="chip">Write a React component</button>
+                        <button class="chip">Best practices for APIs</button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="chat-input-container">
+                <div class="input-wrapper">
+                    <textarea id="messageInput" placeholder="Send a message..." rows="1"></textarea>
+                    <button class="send-btn" id="sendBtn">
+                        <i class="fas fa-paper-plane"></i>
+                    </button>
+                </div>
+                <div class="input-footer">
+                    <span>AI can make mistakes. Verify important information.</span>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
